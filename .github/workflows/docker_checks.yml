@@ -15,7 +15,6 @@ permissions:
 env:
   COMPOSE_DOCKER_CLI_BUILD: 1
   COMPOSE_FILE: compose.ci.yaml
-  OLD_VERSIONS_TO_KEEP: 10
   DOCKER_BUILD_CHECKS_ANNOTATIONS: false
 
 concurrency:
@@ -144,12 +143,3 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             GIT_CODE_VERSION=${{ github.sha }}
-
-      - name: Delete old images
-        if: github.event_name == 'push'
-        uses: dataaxiom/ghcr-cleanup-action@v1
-        with:
-          keep-n-tagged: ${{ env.OLD_VERSIONS_TO_KEEP }}
-          keep-n-untagged: ${{ env.OLD_VERSIONS_TO_KEEP }}
-          exclude-tags: latest
-          delete-partial-images: true
