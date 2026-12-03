@@ -91,7 +91,7 @@ COPY --chown=app:app lib/ /app/lib/
 RUN set -eux; \
     chown -R 65532:65532 /bundle /app
 
-FROM ghcr.io/zewelor/ruby:4.0.10-trixie-distroless@sha256:d31cb8bdc993d06bde40b17e8fd2ce0c26f83a7bc867b8b2ef8bdba9f70e2693 AS distroless
+FROM ghcr.io/zewelor/ruby:4.0.10-trixie-distroless@sha256:3b46018925bfa0bd8600a18909600ab120cb82ece580a6ad870a968684e4f2e2 AS distroless
 
 ENV BUNDLE_PATH=/bundle \
   BUNDLE_VERSION=system \
