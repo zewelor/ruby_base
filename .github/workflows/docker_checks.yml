@@ -10,7 +10,14 @@ permissions:
     branches:
       - main
       - renovate/**
+    paths-ignore: &documentation
+      - AGENTS.md
+      - README.md
+      - 'docs/**'
+      - '.agents/**'
+      - skills-lock.json
   pull_request:
+    paths-ignore: *documentation
 
 env:
   COMPOSE_DOCKER_CLI_BUILD: 1
