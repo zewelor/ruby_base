@@ -40,6 +40,37 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Verify the Ruby base images
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          project_version=
+          for stage in base distroless; do
+            case "$stage" in
+              base) variant_pattern=slim ;;
+              distroless) variant_pattern='([a-z0-9]+-)?distroless' ;;
+            esac
+            image=$(awk -v stage="$stage" 'toupper($1) == "FROM" && toupper($3) == "AS" && $4 == stage && NF == 4 { print $2 }' Dockerfile)
+            if [[ ! "$image" =~ ^ghcr\.io/zewelor/ruby:([0-9]+\.[0-9]+\.[0-9]+)-${variant_pattern}@sha256:[a-f0-9]{64}$ ]]; then
+              echo "::error::Expected one digest-pinned Ruby image with a valid tag for the $stage stage in Dockerfile."
+              exit 1
+            fi
+            declared=${BASH_REMATCH[1]}
+            if [[ -n "$project_version" && "$declared" != "$project_version" ]]; then
+              echo "::error::Ruby stage $stage declares $declared but stage base declares $project_version."
+              exit 1
+            fi
+            project_version=$declared
+
+            actual=$(docker run --rm --network none --entrypoint ruby "$image" -e 'print RUBY_VERSION')
+            if [[ "$actual" != "$declared" ]]; then
+              echo "::error::Ruby stage $stage runs $actual but Dockerfile declares $declared ($image)."
+              exit 1
+            fi
+            printf '%s: Ruby %s (%s)\n' "$stage" "$actual" "$image"
+          done
+
       - uses: hadolint/hadolint-action@v3.4.0
         with:
           dockerfile: Dockerfile
