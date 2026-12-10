@@ -10,12 +10,18 @@
   baseBranchPatterns: [
     'main',
     'ruby-cli',
+    'mca-189-renovate-probe',
   ],
   timezone: 'Europe/Warsaw',
   vulnerabilityAlerts: {
     enabled: true,
   },
   packageRules: [
+    {
+      matchBaseBranches: ['mca-189-renovate-probe'],
+      matchPackageNames: ['!ghcr.io/zewelor/ruby'],
+      enabled: false,
+    },
     {
       matchManagers: [
         'bundler',
