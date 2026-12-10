@@ -57,7 +57,7 @@ if Dir.exist?(dir_path)
   # Delete .git directory and reinitialize
   FileUtils.rm_rf("#{dir_path}/.git")
   Dir.chdir(dir_path) do
-    system('git init')
+    system('git', 'init', '-b', 'main', exception: true)
   end
 
   # Rename directories and files
