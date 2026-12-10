@@ -67,6 +67,7 @@ class CloneAndRenameTest < Minitest::Test
       assert_equal SOURCE_CONTENT.gsub("BaseProjects", "RubyApp").gsub("base_projects", "ruby_app"),
         File.read(File.join(destination, "lib", "ruby_app", "client.rb"))
       assert File.directory?(File.join(destination, ".git"))
+      assert_equal "main", git("symbolic-ref", "--short", "HEAD", chdir: destination)[0].strip
       assert_equal "", git("remote", "-v", chdir: destination)[0].strip
       refute git("rev-parse", "--verify", "HEAD", chdir: destination, allow_failure: true)[2].success?
     end
@@ -89,9 +90,11 @@ class CloneAndRenameTest < Minitest::Test
 
   def git_url_rewrite(source)
     {
-      "GIT_CONFIG_COUNT" => "1",
+      "GIT_CONFIG_COUNT" => "2",
       "GIT_CONFIG_KEY_0" => "url.file://#{source}.insteadOf",
-      "GIT_CONFIG_VALUE_0" => "https://github.com/zewelor/ruby_base.git"
+      "GIT_CONFIG_VALUE_0" => "https://github.com/zewelor/ruby_base.git",
+      "GIT_CONFIG_KEY_1" => "init.defaultBranch",
+      "GIT_CONFIG_VALUE_1" => "other-default"
     }
   end
 
