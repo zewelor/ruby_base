@@ -1,12 +1,7 @@
-# Installed Git hooks enter Docker before running Lefthook or Ruby commands.
+# bin/lefthook selects staged Ruby files before entering Docker.
 lefthook: ./bin/lefthook
 
 pre-commit:
   commands:
     standardrb:
-      run: |
-        files="$(
-          git diff --name-only --cached --diff-filter=ACMR -- '*.rb' '*.rake' 'Rakefile' 'Gemfile' |
-            grep -Ev '(^|/)(application\\.rb|routes\\.rb)$' || true
-        )"
-        test -z "$files" || bundle exec standardrb --fix $files
+      run: bundle exec standardrb --fix -- {staged_files}

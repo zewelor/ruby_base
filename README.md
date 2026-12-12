@@ -7,7 +7,7 @@ The image is tagged with the published commit SHA.
 
 ## Local Docker
 
-Install Git, Bash 4+, `sha256sum`, rootless Docker and its Compose plugin, plus
+Install Git, Bash 4.4+, `sha256sum`, rootless Docker and its Compose plugin, plus
 `just` for recipes. The local daemon must be able to bind-mount the checkout at its
 absolute host path.
 Local containers run as UID/GID `0:0`, which maps to the unprivileged daemon user.
@@ -25,7 +25,8 @@ Subsequent commands keep the lockfile frozen. Installation failures stop the
 command.
 
 Run `just setup` to install Git hooks, prepare the offline editor, or refresh
-the environment after Gemfile or Dockerfile changes.
+the environment after Gemfile or Dockerfile changes. The pre-commit hook checks
+staged paths on the host and starts Docker only for files handled by StandardRB.
 Run it manually with `./bin/lefthook run pre-commit`.
 
 To change dependencies explicitly:

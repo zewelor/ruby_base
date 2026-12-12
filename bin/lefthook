@@ -1,6 +1,17 @@
-#!/bin/sh
-set -eu
+#!/usr/bin/env bash
+set -euo pipefail
 
-project_root="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)"
+project_root="$(cd -- "$(dirname -- "$0")/.." && pwd -P)"
 cd -- "$project_root"
+
+# StandardRB is the only pre-commit job. Select its inputs before starting Docker.
+if [[ ${1-} == run && ${2-} == pre-commit ]]; then
+  mapfile -d '' -t files < <(git diff --cached --name-only -z --diff-filter=ACMR -- \
+    '*.rb' '*.rake' Rakefile Gemfile ':(exclude,glob)**/application.rb' ':(exclude,glob)**/routes.rb')
+  wait "$!" # Propagate git diff errors from the process substitution.
+  ((${#files[@]})) || exit 0
+  printf '%s\0' "${files[@]}" | ./dockerized.sh bundle exec lefthook "$@" --files-from-stdin
+  exit
+fi
+
 exec "$project_root/dockerized.sh" bundle exec lefthook "$@"

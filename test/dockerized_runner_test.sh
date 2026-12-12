@@ -14,11 +14,17 @@ cp "${runner%/*}/compose.yaml" "$project/compose.yaml"
 cp "${runner%/*}/bin/lefthook" "$project/bin/lefthook"
 export DOCKER_TEST_DIR="$fixture" DOCKER_TEST_MODE=rootless DOCKER_TEST_IMAGE=true
 export DOCKER_TEST_PLUGIN="$fixture/bin/compose" DOCKER_TEST_EXIT=0 DOCKER_TEST_BUILD_EXIT=0 DOCKER_TEST_GIT_EXIT=0
+git init -q "$project"
+touch "$project/routes.rb" "$project/nested/application.rb"
+git -C "$project" add compose.yaml routes.rb nested
 export PATH="$fixture/bin:$PATH"
 unset COMPOSE_PROJECT_NAME COMPOSE_FILE DOCKER_PROJECT_DIR DOCKER_BUNDLE_DIR DOCKER_CACHE_DIR DOCKER_GIT_COMMON_DIR
 cat > "$fixture/bin/git" <<'SH'
 #!/usr/bin/env bash
 set -eu
+if [[ "$1" == diff || "$1" == add ]]; then
+  PATH="${PATH#*:}" exec git "$@"
+fi
 [[ "$#" == 5 && "$1" == -C && "$3" == rev-parse && "$4" == --path-format=absolute && "$5" == --git-common-dir ]] || exit 99
 [[ "$DOCKER_TEST_GIT_EXIT" == 0 ]] || exit "$DOCKER_TEST_GIT_EXIT"
 printf '%s\n' "$DOCKER_TEST_DIR/shared metadata/.git"
@@ -50,6 +56,7 @@ count=$(find "$DOCKER_TEST_DIR/calls" -mindepth 1 -maxdepth 1 -type d | wc -l)
 call="$DOCKER_TEST_DIR/calls/$((count + 1))"
 mkdir "$call"
 printf '%s\0' "$@" > "$call/args"
+if [[ "${!#}" == --files-from-stdin ]]; then cat > "$call/files"; fi
 printf '%s\n' "$PWD" > "$call/cwd"
 printf '%s\n' "${COMPOSE_PROJECT_NAME-}" > "$call/project"
 printf '%s\n' "${DOCKER_PROJECT_DIR-}" > "$call/root"
@@ -144,6 +151,11 @@ reset_calls
 expect_status 128 env DOCKER_TEST_GIT_EXIT=128 bash -c 'cd "$1"; ./dockerized.sh ruby -e exit' bash "$project"
 [[ ! -s "$fixture/docker-calls" ]] || fail 'Git metadata failure reached Docker'
 
+# Non-Ruby commits must work without Docker, including in an initial commit.
+reset_calls
+(cd "$project"; DOCKER_TEST_MODE=unavailable ./bin/lefthook run pre-commit)
+[[ ! -s "$fixture/docker-calls" ]] || fail 'Non-Ruby hook contacted Docker'
+
 # Refuse unsupported daemons, missing plugin, and commands outside this checkout.
 for mode in rootful unavailable; do
   reset_calls
@@ -203,9 +215,12 @@ expect_status 1 env DOCKER_TEST_IMAGE=false bash -c 'cd "$1"; ./dockerized.sh ls
 
 # The tracked hook bridge runs through Docker, with no host Ruby/Lefthook executable.
 reset_calls
+touch "$project/nested/my file,1.rb"
+(cd "$project"; git add nested)
 (cd -- "$project/nested"; "$project/bin/lefthook" run pre-commit 'argument with spaces')
 load_last_call
 assert_pair --workdir "$project"
-assert_suffix app bundle exec lefthook run pre-commit 'argument with spaces'
+assert_suffix app bundle exec lefthook run pre-commit 'argument with spaces' --files-from-stdin
+printf 'nested/my file,1.rb\0' | cmp - "$call/files" || fail 'Wrong staged file list'
 [[ " ${actual[*]} " != *BUNDLE_FROZEN=false* ]] || fail 'Hook unfroze an existing lockfile'
 printf '%s\n' 'Runner checks passed (literal arguments, cwd, checkout isolation, daemon/image failures, setup, offline LSP, hook bridge).'

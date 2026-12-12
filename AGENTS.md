@@ -21,7 +21,8 @@ Ordinary commands let Compose build a missing dev image and Bundler create a
 missing local lockfile. Existing lockfiles stay frozen. Bundler automatically
 installs missing development gems into the project bundle and stops on failure.
 Use `just setup` to install Git hooks, prepare the offline editor or refresh
-the environment after Gemfile or Dockerfile changes.
+the environment after Gemfile or Dockerfile changes. The pre-commit hook
+selects staged Ruby files before starting Docker.
 Deliberate dependency maintenance uses
 `./dockerized.sh env BUNDLE_FROZEN=false bundle install` (or `bundle update`).
 Define auto-install defaults in the Dockerfile's dev and production stages.
