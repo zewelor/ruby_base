@@ -15,21 +15,20 @@ The runner checks the daemon on every invocation and refuses rootful or unavaila
 Docker. Host Ruby and Bundler are not required.
 
 ```bash
-just setup
 ./dockerized.sh bundle exec standardrb
 just runner-checks
-./bin/lefthook run pre-commit
 ```
 
-Setup builds the development image, installs gems into `.bundle/gems`, prepares
-`.dev/cache`, creates or updates the ignored local `Gemfile.lock`, and installs
-Lefthook's Git hooks. Installed hooks call `bin/lefthook` to enter Docker before
-running Ruby tools. Re-run setup after changing the Gemfile.
-Ordinary commands require the prepared image and local lockfile; they never build
-or pull images. Bundler automatically installs missing gems into `.bundle/gems`,
-including after deleting the bundle cache. Installation failures stop the command
-with a visible error. The lockfile stays frozen, so changing dependencies or
-resolving them for the first time remains explicit:
+Compose builds the development image on demand. On first use, Bundler creates
+the ignored `Gemfile.lock` and installs missing gems into `.bundle/gems`.
+Subsequent commands keep the lockfile frozen. Installation failures stop the
+command.
+
+Run `just setup` to install Git hooks, prepare the offline editor, or refresh
+the environment after Gemfile or Dockerfile changes.
+Run it manually with `./bin/lefthook run pre-commit`.
+
+To change dependencies explicitly:
 
 ```bash
 ./dockerized.sh env BUNDLE_FROZEN=false bundle install
@@ -60,8 +59,7 @@ checkout. It uses the prepared image, bundle and lockfile, with no network or ap
 services, and never builds, pulls or installs gems. No host `ruby-lsp` wrapper is
 provided. The absolute checkout mount makes gem paths match the editor's paths.
 
-Run setup separately in each checkout or cloud environment. Before deleting a
-checkout, stop its services with `./dockerized.sh compose down`. Deleting it removes
+Before deleting a checkout, stop its services with `./dockerized.sh compose down`. Deleting it removes
 its bundle and tool caches; Docker images and build layers require separate explicit
 cleanup. Existing shared caches are left untouched. The read-only root filesystem,
 dropped capabilities, no-new-privileges and writable `/tmp` remain in effect.
@@ -74,8 +72,7 @@ The `slim` and `trixie-distroless` images use the same version, and Renovate
 updates those Docker tags directly. Project commands still run through
 `dockerized.sh` as described in `AGENTS.md`.
 
-The starter ignores `Gemfile.lock` in Git. Explicit local setup creates or
-updates it for frozen editor startup; Docker build stages create a separate
+The starter ignores `Gemfile.lock` in Git. Docker build stages create a separate
 transient lockfile for the runtime image.
 
 All runtime stages use the Bundler provided by their Ruby image. A derived

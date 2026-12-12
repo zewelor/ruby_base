@@ -77,10 +77,11 @@ case "$1" in
     exec "${compose[@]}" "$@"
     ;;
   *)
-    require_image app
+    # Only the first Bundler invocation may create the ignored lockfile.
+    run_args=()
+    if [[ ! -f "$project_root/Gemfile.lock" ]]; then run_args+=(--env BUNDLE_FROZEN=false); fi
     # Disable the TTY when either end is piped or redirected, preserving literal I/O.
-    tty_args=()
-    if [[ ! -t 0 || ! -t 1 ]]; then tty_args=(-T); fi
-    exec "${compose[@]}" run --pull never --rm --no-deps "${tty_args[@]}" --workdir "$caller_dir" app "$@"
+    if [[ ! -t 0 || ! -t 1 ]]; then run_args+=(-T); fi
+    exec "${compose[@]}" run --pull never --rm --no-deps "${run_args[@]}" --workdir "$caller_dir" app "$@"
     ;;
 esac

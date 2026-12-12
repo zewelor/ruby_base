@@ -144,7 +144,7 @@ reset_calls
 expect_status 128 env DOCKER_TEST_GIT_EXIT=128 bash -c 'cd "$1"; ./dockerized.sh ruby -e exit' bash "$project"
 [[ ! -s "$fixture/docker-calls" ]] || fail 'Git metadata failure reached Docker'
 
-# Refuse unsupported daemons, missing images/plugin, and commands outside this checkout.
+# Refuse unsupported daemons, missing plugin, and commands outside this checkout.
 for mode in rootful unavailable; do
   reset_calls
   expect_status 1 env DOCKER_TEST_MODE="$mode" bash -c 'cd "$1"; ./dockerized.sh ruby -e exit' bash "$project"
@@ -152,10 +152,10 @@ for mode in rootful unavailable; do
   grep -qi rootless "$fixture/stderr" || fail 'Missing daemon diagnosis'
 done
 reset_calls
-expect_status 1 env DOCKER_TEST_IMAGE=false bash -c 'cd "$1"; ./dockerized.sh ruby -e exit' bash "$project"
+DOCKER_TEST_IMAGE=false run_in "$project" bundle exec standardrb
 load_last_call
-assert_arg config
-grep -q setup "$fixture/stderr" || fail 'Missing image recovery instruction'
+assert_suffix app bundle exec standardrb
+assert_pair --env BUNDLE_FROZEN=false
 expect_status 1 env DOCKER_TEST_PLUGIN="$fixture/missing-plugin" bash -c 'cd "$1"; ./dockerized.sh ruby -e exit' bash "$project"
 reset_calls
 expect_status 1 run_in "$fixture" ruby -e exit
@@ -171,7 +171,7 @@ run_in "$project" compose --profile optional config --services
 load_last_call
 assert_suffix --profile optional config --services
 
-# Setup alone prepares caches/builds and explicitly permits local lockfile creation.
+# Setup prepares caches/builds and explicitly permits local lockfile creation.
 reset_calls
 run_in "$project" setup
 [[ -d "$project/.bundle/gems" && -d "$project/.dev/cache" ]] || fail 'Setup did not prepare checkout caches'
@@ -207,4 +207,5 @@ reset_calls
 load_last_call
 assert_pair --workdir "$project"
 assert_suffix app bundle exec lefthook run pre-commit 'argument with spaces'
+[[ " ${actual[*]} " != *BUNDLE_FROZEN=false* ]] || fail 'Hook unfroze an existing lockfile'
 printf '%s\n' 'Runner checks passed (literal arguments, cwd, checkout isolation, daemon/image failures, setup, offline LSP, hook bridge).'
