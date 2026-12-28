@@ -3,7 +3,7 @@
 ARG RUNTIME_PACKAGES=""
 ARG DEV_PACKAGES="build-essential git libyaml-dev"
 
-FROM ghcr.io/zewelor/ruby:4.0.10-slim@sha256:c0beb11df6b3986709f98e01145d3a310b8a50a129a90282b49c1e227d738a2a AS base
+FROM ghcr.io/zewelor/ruby:4.1.0-slim@sha256:b633080b5225aa238edcbe161d32152aeec3fe8eeb3c4f644c4608e950775a9c AS base
 
 WORKDIR /app
 
@@ -91,7 +91,7 @@ COPY --chown=app:app lib/ /app/lib/
 RUN set -eux; \
     chown -R 65532:65532 /bundle /app
 
-FROM ghcr.io/zewelor/ruby:4.0.10-trixie-distroless@sha256:5ac4fdb9587581bac4e930d6d6203f0e5e5be2f96e7d03c2a73a7f6364b1c63d AS distroless
+FROM ghcr.io/zewelor/ruby:4.1.0-trixie-distroless@sha256:ab60dffa7f8fdce7bb6b1a9f45a85ce7997d4587c71f24260b6068596caa1b96 AS distroless
 
 ENV BUNDLE_PATH=/bundle \
   BUNDLE_VERSION=system \
