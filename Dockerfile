@@ -3,7 +3,7 @@
 ARG RUNTIME_PACKAGES=""
 ARG DEV_PACKAGES="build-essential git libyaml-dev"
 
-FROM ghcr.io/zewelor/ruby:4.1.0-slim@sha256:b633080b5225aa238edcbe161d32152aeec3fe8eeb3c4f644c4608e950775a9c AS base
+FROM ghcr.io/zewelor/ruby:4.1.0-slim@sha256:0257f4c3b7ff636ab406194661f914d722cc3a4a94d8b90ac609620e59d2a573 AS base
 
 WORKDIR /app
 
