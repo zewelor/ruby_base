@@ -27,6 +27,7 @@
     },
     {
       matchManagers: ['github-actions'],
+      automergeType: 'branch',
       platformAutomerge: false,
       schedule: ['every weekend'],
       labels: ['renovate/github-actions', 'dependency/github-actions'],
